@@ -20,14 +20,16 @@ git clone https://github.com/HeyItWorked/retro-tv.git ~/tv-hub
 
 This adds an **Old TV** launcher (app menu + desktop) and starts the hub at login so the phone remote is always reachable.
 
-### Your YouTube (once)
+### Add your YouTube account (once)
 
-The YouTube section needs a tiny read-only extension in the browser where you are signed into YouTube:
+There is no login in the TV itself. It uses the YouTube sign-in of the browser that opens the set (the first of Brave, Chrome, Chromium found on the PC, in its default profile), read through a tiny extension:
 
-1. Open `brave://extensions` (or `chrome://extensions`), turn on **Developer mode**
-2. **Load unpacked** → pick the `youtube-ext` folder of this repo
+1. In that browser, go to https://www.youtube.com and sign in with the Google account you want on the TV.
+2. Open `brave://extensions` (or `chrome://extensions`) and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and pick the `youtube-ext` folder of this repo.
+4. Open the Old TV, press **YouTube** on the phone remote: your Subscriptions, For you and playlists appear as channels.
 
-It only ever reads list pages (subscriptions, feed, playlists, channels) and only for the TV page on `localhost:8765`. Without it, public playlists and channels still work.
+To switch accounts, sign out/in on youtube.com in that browser and press YouTube again. The extension only reads list pages (subscriptions, feed, playlists, channels), only for the TV page on `localhost:8765`, and nothing is stored outside the browser. Without it, public playlists and channels still work.
 
 ## Use
 
