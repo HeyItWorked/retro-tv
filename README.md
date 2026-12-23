@@ -14,7 +14,7 @@ Debian/Ubuntu/Mint: `sudo apt install wmctrl xdotool x11-xserver-utils pipewire-
 ## Install
 
 ```sh
-git clone <this repo> ~/tv-hub
+git clone https://github.com/HeyItWorked/retro-tv.git ~/tv-hub
 ~/tv-hub/install.sh
 ```
 
