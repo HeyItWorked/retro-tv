@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Retro Remote</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e1116">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0e1116;color:#e8edf4;font:16px/1.4 system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center}
+.wrap{width:100%;max-width:460px;padding:18px 16px 26px}
+h1{font-size:20px;margin:0 0 6px}
+.status{font-size:13px;color:#8b95a5;min-height:18px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{appearance:none;border:1px solid #2a3242;background:#171c24;color:#e8edf4;border-radius:14px;min-height:88px;font-size:19px;font-weight:600;letter-spacing:.04em;cursor:pointer;user-select:none;transition:transform .06s,background .1s}
+button:active,button.hit{background:#243044;transform:scale(.97)}
+button.power{background:#3a1512;border-color:#6b2a22;color:#ff8a7a}
+button.power:active,button.power.hit{background:#5c1f18}
+.result{min-height:22px;font-size:13px;color:#8b95a5;margin:14px 0 6px}
+.hub{color:#8b95a5;font-size:13px;text-decoration:none}
+.vtitle{font-size:12px;letter-spacing:.08em;color:#8b95a5;margin:20px 0 8px;text-transform:uppercase}
+.vgrid button{min-height:64px;font-size:15px}
+.toggle.wide{grid-column:1 / -1}
+.grid button.wide{grid-column:1 / -1;min-height:64px;font-size:15px}
+button.toggle.on{background:#14301e;border-color:#2f6b3f;color:#7ee2a0}
+.cats{display:flex;flex-direction:column;gap:6px}
+.cats button{min-height:46px;font-size:15px;font-weight:500;letter-spacing:0;display:flex;align-items:center;gap:10px;padding:0 12px;text-align:left}
+.catbox{width:18px;height:18px;border-radius:4px;border:1px solid #3a4558;flex:0 0 auto;font-size:13px;line-height:16px;text-align:center}
+.cat.on{background:#14301e;border-color:#2f6b3f}
+.cat.on .catbox{background:#3fb950;border-color:#3fb950;color:#0e1116}
+.cat .cnt{margin-left:auto;color:#8b95a5;font-size:12px}
+.years{display:flex;flex-wrap:wrap;gap:8px}
+.years button{min-height:44px;padding:0 16px;font-size:15px;font-weight:500}
+#ytAdd:not([hidden]){display:flex;gap:8px;margin-top:10px}
+#ytAdd input{flex:1;min-width:0;border:1px solid #2a3242;border-radius:14px;background:#171c24;color:#e8edf4;font-size:16px;padding:0 12px}
+#ytAdd button{min-height:44px;padding:0 16px;font-size:15px}
+#sleepOff{width:100%;min-height:64px}
+.years .yr.on{background:#14301e;border-color:#2f6b3f;color:#7ee2a0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📺 Retro Remote</h1>
+  <div class="status" id="status">connecting…</div>
+  <div class="grid">
+    <button class="power" data-cmd="power">POWER</button>
+    <button data-cmd="menu">MENU</button>
+    <button data-cmd="chup">CH ▲</button>
+    <button data-cmd="chdown">CH ▼</button>
+    <button data-cmd="volup">VOL +</button>
+    <button data-cmd="voldown">VOL −</button>
+    <button class="wide" data-cmd="closetv">CLOSE TV</button>
+  </div>
+  <div class="vtitle">Watch</div>
+  <div class="years">
+    <button class="yr" id="toRetro">Retro TV</button>
+    <button class="yr" data-era="youtube" id="toYouTube">YouTube</button>
+  </div>
+  <div data-only="retro">
+    <div class="vtitle">Era</div>
+    <div class="years" id="eras"></div>
+    <div class="vtitle">Categories</div>
+    <div id="cats" class="cats"></div>
+  </div>
+  <div class="vtitle" id="yearsTitle">Year</div>
+  <div id="years" class="years"></div>
+  <form data-only="youtube" id="ytAdd" hidden>
+    <input id="ytSrc" placeholder="Paste a playlist or channel link" aria-label="Playlist or channel link" autocomplete="off" autocapitalize="off">
+    <button>Play</button>
+  </form>
+  <div class="vtitle">View</div>
+  <div class="grid vgrid">
+    <button class="toggle" data-view="filters">Checkbox list</button>
+    <button class="toggle" data-view="remote">Remote</button>
+    <button class="toggle wide" data-view="tvonly">Only the TV</button>
+    <button class="toggle" data-view="whole">Show whole set</button>
+    <button class="toggle" data-view="plain">Plain picture</button>
+    <button class="toggle wide" id="fsBtn">⛶ Fullscreen</button>
+  </div>
+  <div class="vtitle">Screen brightness</div>
+  <div class="years" id="dim">
+    <button class="yr" data-dim="100">Normal</button>
+    <button class="yr" data-dim="70">70%</button>
+    <button class="yr" data-dim="50">50%</button>
+    <button class="yr" data-dim="35">35%</button>
+    <button class="yr" data-dim="20">20%</button>
+  </div>
+  <div class="vtitle">Sleep mode</div>
+  <div id="sleep">
+    <div class="years">
+      <button data-sleep="15">15 min</button>
+      <button data-sleep="30">30 min</button>
+      <button data-sleep="60">1 hour</button>
+      <button data-sleep="90">1½ hours</button>
+      <button data-sleep="120">2 hours</button>
+    </div>
+    <div class="result" id="sleepInfo"></div>
+    <button class="power" id="sleepOff" data-sleep="0" hidden>Cancel sleep</button>
+  </div>
+  <div class="result" id="result"></div>
+</div>
+<script>
+const statusEl = document.getElementById('status');
+const resEl = document.getElementById('result');
+let busy = false;
+let polling = 0; // when the poll in flight started
+
+const api = p => fetch(p, { headers: { 'X-Hub': '1' } });
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+async function refresh() {
+  try {
+    const j = await (await api('/api/status')).json();
+    statusEl.textContent = j.tab ? ('Controlling: ' + j.tab) : 'No retro TV tab open on the laptop';
+    if (j.view) applyView(j.view);
+  } catch (e) {
+    statusEl.textContent = 'Laptop unreachable — same Wi-Fi?';
+  }
+}
+
+async function send(cmd, btn) {
+  if (busy) return;
+  busy = true;
+  const vol = cmd.startsWith('vol');
+  btn.classList.add('hit');
+  setTimeout(() => btn.classList.remove('hit'), 150);
+  try {
+    const j = await (await api('/api/remote?cmd=' + cmd)).json();
+    resEl.textContent = (j.ok && !j.error) ? ('✓ ' + (cmd === 'closetv' ? 'TV closed' : vol ? j.result : cmd)) : ('✗ ' + (j.error || j.result || 'failed'));
+  } catch (e) {
+    resEl.textContent = '✗ laptop unreachable';
+  }
+  busy = false;
+  if (!vol) { refresh(); refreshEra(); } // POWER can start the TV, CLOSE TV ends it, a channel can sit in another year
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cmd]');
+  if (b) send(b.dataset.cmd, b);
+});
+
+const erasEl = document.getElementById('eras');
+const ERAS = ['50s', '60s', '70s', '80s', '90s', '00s', '10s'];
+let lastSet = '80s';
+function renderEras(cur, set) { // no cur: no TV is open, so nothing is lit; set: the decade "Retro TV" goes back to
+  const yt = cur === 'youtube';
+  lastSet = set || lastSet;
+  document.querySelectorAll('[data-only]').forEach(e => { e.hidden = (e.dataset.only === 'youtube') !== yt; });
+  document.getElementById('yearsTitle').textContent = yt ? 'Your lists' : 'Year';
+  document.getElementById('toYouTube').classList.toggle('on', yt);
+  document.getElementById('toRetro').classList.toggle('on', !!cur && !yt);
+  document.getElementById('toRetro').dataset.era = lastSet;
+  erasEl.innerHTML = ERAS.map(e =>
+    `<button class="yr${e === cur ? ' on' : ''}" data-era="${esc(e)}">${esc(e)}</button>`).join('');
+}
+async function refreshEra() {
+  let j = {};
+  try { j = await (await api('/api/era')).json(); } catch (e) {}
+  renderEras(j.era, j.set);
+  if (j.era) await refreshFilters(); else renderFilters({ cats: [], years: [] });
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-era]');
+  if (!b) return;
+  resEl.textContent = '… switching to ' + b.dataset.era;
+  try {
+    const j = await (await api('/api/era?set=' + encodeURIComponent(b.dataset.era))).json();
+    resEl.textContent = j.error ? ('✗ ' + j.error) : ('✓ ' + (j.era === 'youtube' ? 'YouTube' : 'era ' + j.era));
+    refreshEra(); refresh();
+  } catch (err) { resEl.textContent = '✗ laptop unreachable'; }
+});
+
+const catsEl = document.getElementById('cats');
+const yearsEl = document.getElementById('years');
+function renderFilters(f) {
+  if (!f || !f.cats) return;
+  catsEl.innerHTML = f.cats.map(c => {
+    const lbl = String(c.label || '');
+    const m = lbl.match(/^(.*?)\s*\((\d+)\)$/);
+    const name = m ? m[1] : lbl, cnt = m ? m[2] : '';
+    return `<button class="cat${c.checked ? ' on' : ''}" data-cat="${esc(c.id)}">` +
+      `<span class="catbox">${c.checked ? '✓' : ''}</span><span>${esc(name)}</span><span class="cnt">${esc(cnt)}</span></button>`;
+  }).join('');
+  yearsEl.innerHTML = (f.years || []).map(y =>
+    `<button class="yr${y.selected ? ' on' : ''}" data-year="${esc(y.label)}">${esc(y.label)}</button>`).join('');
+}
+async function refreshFilters() {
+  try { renderFilters(await (await api('/api/filters')).json()); } catch (e) {}
+}
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-cat]');
+  const y = e.target.closest('[data-year]');
+  if (c) {
+    try {
+      const j = await (await api('/api/filters?toggle=' + encodeURIComponent(c.dataset.cat))).json();
+      if (j.error) { resEl.textContent = '✗ ' + j.error; return; }
+      renderFilters(j); resEl.textContent = '✓ ' + c.dataset.cat;
+    } catch (err) { resEl.textContent = '✗ laptop unreachable'; }
+  } else if (y) {
+    try {
+      const j = await (await api('/api/filters?year=' + encodeURIComponent(y.dataset.year))).json();
+      if (j.error) { resEl.textContent = '✗ ' + j.error; return; }
+      renderFilters(j); resEl.textContent = '✓ ' + y.dataset.year;
+    } catch (err) { resEl.textContent = '✗ laptop unreachable'; }
+  }
+});
+document.getElementById('ytAdd').addEventListener('submit', async e => {
+  e.preventDefault();
+  const src = document.getElementById('ytSrc');
+  try {
+    const j = await (await api('/api/youtube/add?src=' + encodeURIComponent(src.value))).json();
+    resEl.textContent = j.error ? ('✗ ' + j.error) : '✓ playing that list';
+    if (!j.error) { src.value = ''; setTimeout(refreshFilters, 4000); }
+  } catch (err) { resEl.textContent = '✗ laptop unreachable'; }
+});
+
+const viewBtns = [...document.querySelectorAll('[data-view]')];
+function applyView(s) {
+  viewBtns.forEach(b => b.classList.toggle('on', !!s[b.dataset.view]));
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-view]');
+  if (!b) return;
+  try {
+    const j = await (await api('/api/view?toggle=' + b.dataset.view)).json();
+    if (j.error) { resEl.textContent = '✗ ' + j.error; return; }
+    applyView(j);
+    resEl.textContent = '✓ view: ' + b.dataset.view;
+  } catch (err) { resEl.textContent = '✗ laptop unreachable'; }
+});
+
+const fsBtn = document.getElementById('fsBtn');
+async function refreshFs() {
+  try {
+    const j = await (await api('/api/fullscreen?state=1')).json();
+    fsBtn.classList.toggle('on', !!j.fullscreen);
+  } catch (e) {}
+}
+document.addEventListener('click', async e => {
+  if (!e.target.closest('#fsBtn')) return;
+  try {
+    const j = await (await api('/api/fullscreen')).json();
+    fsBtn.classList.toggle('on', !!j.fullscreen);
+    resEl.textContent = j.error ? ('✗ ' + j.error) : (j.fullscreen ? '✓ fullscreen' : '✓ windowed');
+  } catch (err) { resEl.textContent = '✗ laptop unreachable'; }
+});
+
+async function setDim(q) {
+  const j = await (await api('/api/dim' + q)).json();
+  if (j.error) throw new Error(j.error);
+  document.querySelectorAll('[data-dim]').forEach(b => b.classList.toggle('on', +b.dataset.dim === j.level));
+}
+document.getElementById('dim').addEventListener('click', async e => {
+  const b = e.target.closest('[data-dim]');
+  if (!b) return;
+  try {
+    await setDim('?level=' + b.dataset.dim);
+    resEl.textContent = '✓ screen ' + b.textContent;
+  } catch (err) { resEl.textContent = '✗ ' + err.message; }
+});
+
+const sleepEl = document.getElementById('sleep');
+let sleepEnd = 0, sleepRunning = false;
+function renderSleep() {
+  const left = Math.max(0, Math.round((sleepEnd - Date.now()) / 1000));
+  const h = Math.floor(left / 3600), pad = n => String(n).padStart(2, '0');
+  const clock = (h ? h + ':' + pad(Math.floor(left / 60) % 60) : Math.floor(left / 60)) + ':' + pad(left % 60);
+  document.getElementById('sleepInfo').textContent =
+    sleepRunning ? 'Good night — shutting the PC down now' :
+    left ? 'PC shuts down in ' + clock :
+    'Pauses everything, silences the PC, disconnects Bluetooth, then shuts the PC down. Save your work first.';
+  document.getElementById('sleepOff').hidden = !left || sleepRunning;
+}
+async function setSleep(q) {
+  const j = await (await api('/api/sleep' + q)).json();
+  if (j.error) throw new Error(j.error);
+  sleepEnd = Date.now() + j.left * 1000;
+  sleepRunning = j.running;
+  renderSleep();
+}
+sleepEl.addEventListener('click', async e => {
+  const b = e.target.closest('[data-sleep]');
+  if (!b) return;
+  try {
+    await setSleep('?min=' + b.dataset.sleep);
+    resEl.textContent = b.dataset.sleep === '0' ? '✓ sleep cancelled' : '✓ sleep in ' + b.textContent;
+  } catch (err) { resEl.textContent = '✗ ' + err.message; }
+});
+renderSleep();
+setInterval(renderSleep, 1000);
+
+function poll() {
+  if (document.hidden || Date.now() - polling < 15000) return; // a request lost to bad Wi-Fi may never answer
+  polling = Date.now();
+  Promise.allSettled([refresh(), refreshEra(), refreshFs(), setDim(''), setSleep('')]).finally(() => { polling = 0; });
+}
+document.addEventListener('visibilitychange', () => { polling = 0; poll(); });
+refresh();
+refreshEra();
+refreshFs();
+setDim('').catch(() => {});
+setSleep('').catch(() => {});
+setInterval(poll, 5000);
+</script>
+</body>
+</html>

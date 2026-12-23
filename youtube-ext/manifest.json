@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Old TV: my YouTube lists",
+  "version": "1.0",
+  "description": "Lets the Old TV on this PC read your YouTube lists with the sign-in already in this browser. Read-only.",
+  "host_permissions": ["https://www.youtube.com/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["http://localhost:8765/tv/youtube/*"], "js": ["page.js"], "run_at": "document_start" }
+  ]
+}

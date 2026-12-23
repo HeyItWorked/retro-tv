@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "RetroTV sidebar hider + centering + fullscreen",
+  "version": "1.3",
+  "description": "Hides the promo sidebar on myretrotvs.com decade sites, centers the TV block, and lets the phone remote toggle window fullscreen.",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.myretrotvs.com/*"],
+      "css": ["hide-sidebar.css"],
+      "js": ["center.js", "fs.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
