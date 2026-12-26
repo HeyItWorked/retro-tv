@@ -6,7 +6,7 @@
   const set = document.baseURI.match(/\/tv\/(\w+)\//)[1]; // which decade's set is on screen
   const main = document.querySelector('main'), lcd = $('lcdbar'), snow = $('tvstatic'), bar = $('yearbar');
   const OFF = 'Click on power button to turn on the TV';
-  let lists = [], cur = -1, on = false, player, ready = false, fails = 0, tuneT, dial = 0;
+  let lists = [], cur = -1, on = false, player, ready = false, fails = 0, dir = 1, tuneT, dial = 0;
 
   // The set's sounds. tv.js and sleep mode reach them under the name the retro site uses.
   const ctx = new AudioContext(), out = ctx.createGain(), sounds = {};
@@ -59,11 +59,12 @@
   function failed() {
     const n = lists[cur].videos.length;
     if (++fails >= Math.min(n, 10)) return message('NO SIGNAL - THESE VIDEOS DO NOT PLAY HERE');
-    channel(1, 'skip');
+    channel(dir, 'skip'); // onwards the way they were surfing, or channel down bounces off this video
   }
   function channel(d, how) { // how: undefined = someone changed the channel, 'next' = the video ended, 'skip' = it will not play
     const l = lists[cur];
     if (!how) { click(); fails = 0; }
+    dir = d;
     if ($('tvdial')) $('tvdial').querySelector('img').style.transform = 'rotate(' + (dial += 10 * d) + 'deg)';
     if (!on || !l || !l.videos || !l.videos.length) return;
     l.at = (l.at + d + l.videos.length) % l.videos.length;
@@ -90,7 +91,7 @@
   async function pick(i) {
     if (!lists.length) return;
     cur = (i + lists.length) % lists.length;
-    fails = 0;
+    fails = 0; dir = 1;
     const l = lists[cur];
     localStorage.setItem('hubYouTubeList', l.key);
     drawLists();
