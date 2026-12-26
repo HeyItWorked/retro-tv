@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local TV hub: serves the Old TV app and the phone remote that drives it."""
 import http.server
+import ipaddress
 import json
 import os
 import re
@@ -21,6 +22,20 @@ HOME = os.path.expanduser("~")
 PORT = 8765
 THREAD_LOCK = threading.Lock()
 _HOSTNAME = socket.gethostname().lower()
+
+
+def remote_addresses():
+    """Where a phone finds the hub: the short name, and the IP address for phones and routers that cannot look it up."""
+    hosts = [_HOSTNAME + ".local"]
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("1.1.1.1", 80))  # sends nothing: it only makes the system pick the network it would use
+            hosts.append(s.getsockname()[0])
+        except OSError:  # offline
+            pass
+    return ["%s:%d" % (h, PORT) for h in hosts]
+
+
 BRIDGE_CLI = os.path.join(HOME, "chrome-bridge", "cli.mjs")
 NODE_BIN = os.path.join(HOME, ".local", "opt", "node-v26.15.1-linux-x64", "bin", "node")
 # The TV app is a Chromium app window: the YouTube extension is MV3 and the set needs Chrome's autoplay rules.
@@ -644,7 +659,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(403, {"error": "missing X-Hub header"}) or True
 
         # the TV app itself only runs on this PC: its page takes scripts from the hub
-        if (u.path in ("/api/tv", "/api/youtube") or u.path.startswith("/tv")) and self.client_address[0] != "127.0.0.1":
+        if (u.path in ("/api/tv", "/api/youtube") or u.path.startswith("/tv")) and self.client_address[0] not in ("127.0.0.1", "::1"):
             return self._json(403, {"error": "the TV app only opens on the PC itself"}) or True
         return False
 
@@ -711,7 +726,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if u.path in ("/tv/tv.js", "/tv/youtube.js"):
             js = open(os.path.join(ROOT, os.path.basename(u.path)), encoding="utf-8").read()
             return self._send(200, "text/javascript; charset=utf-8",
-                              js.replace("__VIEW__", VIEW_JS.replace("__MODE__", '""').strip()).encode())
+                              js.replace("__VIEW__", VIEW_JS.replace("__MODE__", '""').strip()).replace("__REMOTE__", "\\nor ".join(remote_addresses())).encode())
 
         if u.path == "/tv/youtube/":
             era = urllib.parse.parse_qs(u.query).get("set", ["80s"])[0]
@@ -986,6 +1001,28 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return self._json(404, {"error": "not found"})
 
 
+class Hub(http.server.ThreadingHTTPServer):
+    """Listens on IPv4 and IPv6. The PC's .local name gives phones both, and one that picks IPv6 must get an answer."""
+    address_family = socket.AF_INET6
+
+    def server_bind(self):
+        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        super().server_bind()
+
+    def get_request(self):
+        conn, addr = super().get_request()
+        return conn, (addr[0].removeprefix("::ffff:"), *addr[1:])  # IPv4 callers look like ::ffff:192.168.1.5
+
+    def verify_request(self, request, client_address):
+        # A home's IPv6 addresses can be open to the whole internet and the remote has no password: same network only.
+        caller = ipaddress.ip_address(client_address[0])
+        return caller.version == 4 or not caller.is_global or caller in ipaddress.ip_network((request.getsockname()[0], 64), strict=False)
+
+
 if __name__ == "__main__":
-    print(f"TV Hub on http://127.0.0.1:{PORT}  (phone remote: http://{_HOSTNAME}.local:{PORT} or http://<ip>:{PORT})")
-    http.server.ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    print("TV Hub on http://127.0.0.1:%d  (phone remote: http://%s)" % (PORT, " or http://".join(remote_addresses())))
+    try:
+        hub = Hub(("::", PORT), Handler)
+    except OSError:  # a PC with IPv6 switched off
+        hub = http.server.ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    hub.serve_forever()

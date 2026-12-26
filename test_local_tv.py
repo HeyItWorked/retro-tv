@@ -1,6 +1,8 @@
 """Checks the link between the hub and the /tv app page. Run: python3 test_local_tv.py"""
 import threading
 import unittest
+import urllib.request
+from unittest import mock
 
 import server
 
@@ -170,6 +172,27 @@ class Gesture(unittest.TestCase):
         code, out = server.remote_click("POWER")
         self.assertEqual((code, out["result"], self.clicked), (200, "ok", []))
         self.assertTrue(any("querySelectorAll" in js for js in self.jobs))
+
+
+class Reach(unittest.TestCase):
+    def test_a_phone_gets_the_remote_over_ipv4_and_ipv6(self):
+        hub = server.Hub(("::", 0), server.Handler)
+        threading.Thread(target=hub.serve_forever, daemon=True).start()
+        try:
+            for host in ("127.0.0.1", "[::1]"):
+                for path in ("/", "/tv/tv.js"):  # the second only opens on the PC itself
+                    with urllib.request.urlopen("http://%s:%d%s" % (host, hub.server_port, path), timeout=5) as r:
+                        self.assertEqual(r.status, 200, host + path)
+        finally:
+            hub.shutdown()
+            hub.server_close()
+
+    def test_ipv6_callers_must_be_on_the_same_network(self):
+        pc = mock.Mock(getsockname=lambda: ("2a02:1234:5:6::10", 8765, 0, 0))
+        hub = server.Hub.__new__(server.Hub)
+        for caller, ok in (("192.168.1.5", True), ("fe80::1%lo", True), ("2a02:1234:5:6::99", True), ("2a02:1234:5:7::99", False),
+                           ("2606:4700::1111", False)):
+            self.assertEqual(hub.verify_request(pc, (caller, 1)), ok, caller)
 
 
 if __name__ == "__main__":

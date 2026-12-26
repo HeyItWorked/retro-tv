@@ -79,7 +79,10 @@ git clone https://github.com/HeyItWorked/retro-tv.git ~/tv-hub
 ```
 
 1. Click **Old TV** in your app menu or on your desktop, then click the set once to switch it on.
-2. On your phone, open `http://<pc-name>.local:8765`. The installer prints the exact address.
+2. On your phone, on the same Wi-Fi, open the link the TV shows before you switch it on. It looks like `my-pc.local:8765`.
+
+> [!TIP]
+> The short link does not open? Some phones and routers cannot find `.local` names. Use the second one the TV shows, like `192.168.1.50:8765`. Your router may change that one some day, so check the TV again if it stops working.
 
 You need a Linux desktop on X11 with `systemd`, Python 3.10+, and Brave, Chrome or Chromium. The hub starts at login, so the remote is always ready.
 

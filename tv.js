@@ -59,7 +59,11 @@
     const audio = Howler.ctx || new AudioContext();
     if (audio.state === 'running' || navigator.userActivation.hasBeenActive) { if (!isOn()) power(); return; }
     const osd = document.getElementById('hub-osd');
-    osd.textContent = 'CLICK THE TV TO SWITCH IT ON';
+    osd.textContent = 'CLICK THE TV TO SWITCH IT ON\n\nPHONE REMOTE\n';
+    const address = document.createElement('span');
+    address.style.font = '700 22px/1.4 monospace'; // the set's own pixel font makes digits hard to read
+    address.textContent = '__REMOTE__';
+    osd.append(address);
     osd.classList.add('show');
     const first = e => {
       if (!isOn()) { e.preventDefault(); e.stopImmediatePropagation(); }

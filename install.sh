@@ -34,4 +34,5 @@ if [ -d "$HOME/Desktop" ]; then
 fi
 
 "$DIR/start.sh" hub
-echo "Installed. Open 'Old TV' from the app menu or desktop; phone remote: http://$(hostname).local:8765"
+echo "Installed. Open 'Old TV' from the app menu or desktop."
+echo "Phone remote (same Wi-Fi): $(cd "$DIR" && python3 -c 'import server; print(" or ".join("http://" + a for a in server.remote_addresses()))')"
