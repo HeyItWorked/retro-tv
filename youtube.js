@@ -55,9 +55,30 @@
     const v = l.videos[l.at];
     player.loadVideoById({ videoId: v.id, startSeconds: position(v, fromTop) });
     tuneT = setTimeout(failed, 8000); // a video that needs a sign-in never starts and never reports an error
+    grow(l);
+  }
+
+  const seen = new Set(JSON.parse(localStorage.getItem('hubYouTubeSeen') || '[]'));
+  function played(v) {
+    if (seen.has(v.id)) return;
+    seen.add(v.id);
+    localStorage.setItem('hubYouTubeSeen', JSON.stringify([...seen].slice(-3000)));
+  }
+  // YouTube hands out the same 20-odd "For you" picks for hours. So that list keeps growing before it ends, with
+  // videos related to three random ones on it, mixed so that one topic does not fill the evening.
+  async function grow(l) {
+    if (l.key !== 'home' || l.growing || !l.picks.length || l.at < l.videos.length - 10) return;
+    l.growing = true;
+    const pool = [...l.picks, ...l.videos];
+    const got = await Promise.all([0, 1, 2].map(() => api('?related=' + pool[Math.floor(Math.random() * pool.length)].id).then(j => j.videos, () => [])));
+    const skip = new Set([...seen, ...l.videos.map(v => v.id)]);
+    const fresh = got.map(g => g.filter(v => !skip.has(v.id) && skip.add(v.id)).slice(0, 8));
+    for (let i = 0; i < 8; i++) for (const g of fresh) if (g[i]) l.videos.push(g[i]);
+    l.growing = false;
   }
   function failed() {
     const n = lists[cur].videos.length;
+    if (navigator.onLine) played(lists[cur].videos[lists[cur].at]); // it will not play next time either
     if (++fails >= Math.min(n, 10)) return message('NO SIGNAL - THESE VIDEOS DO NOT PLAY HERE');
     channel(dir, 'skip'); // onwards the way they were surfing, or channel down bounces off this video
   }
@@ -102,14 +123,19 @@
       const j = await api('?list=' + encodeURIComponent(l.key)), had = l.videos;
       const now = had && had.length && had[l.at];
       l.loaded = Date.now();
+      if (l.key === 'home') { l.picks = j.videos; j.videos = j.videos.filter(v => !seen.has(v.id)); }
       if (now) { // refreshed while on air: keep the current video, swap the rest of the line-up
         const old = new Map(had.map(v => [v.id, v]));
         l.videos = j.videos.map(v => old.get(v.id) || v);
         l.at = l.videos.indexOf(now);
         if (l.at < 0) { l.videos.unshift(now); l.at = 0; }
-        return;
+        return grow(l);
       }
       l.videos = j.videos; l.at = 0;
+      if (l.picks && !l.videos.length) { // all of them played before
+        await grow(l);
+        if (!l.videos.length) l.videos = l.picks;
+      }
       if (l.pasted) { l.name = j.name; drawLists(); }
       if (lists[cur] === l) tune();
     } catch (e) { if (lists[cur] === l && on && !l.videos) message('CAN\'T LOAD THIS LIST: ' + e.message); }
@@ -213,8 +239,14 @@
           if (data === YT.PlayerState.PLAYING) {
             clearTimeout(tuneT); fails = 0; setStatic(false);
             const v = lists[cur].videos[lists[cur].at];
+            played(v);
             lcd.textContent = v.title + (v.by ? ' - ' + v.by : '');
-          } else if (data === YT.PlayerState.ENDED) channel(1, 'next');
+          } else if (data === YT.PlayerState.ENDED) {
+            const l = lists[cur];
+            // "For you" never runs out, so a finished video leaves it: surfing back must not land on a rerun
+            if (l.key === 'home' && l.videos.length > 1) l.videos.splice(l.at--, 1);
+            channel(1, 'next');
+          }
         },
       },
     });

@@ -149,3 +149,9 @@ class YouTube:
         data = self._page(list_path(key), sent)["data"]
         name = next((v.get("title") for _, v in find(data, "playlistMetadataRenderer", "channelMetadataRenderer")), key)
         return {"name": name, "videos": videos(data)}
+
+    def related(self, vid):
+        """What YouTube suggests next to a video. Asked signed out, so nothing lands in the account's history."""
+        if not re.fullmatch(r"[\w-]{11}", vid):
+            raise ValueError("not a YouTube video")
+        return {"videos": videos(self._signed_out("/watch?v=" + vid)["data"])}

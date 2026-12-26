@@ -649,8 +649,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return False
 
     def _youtube(self, u, sent=None):
-        key = urllib.parse.parse_qs(u.query).get("list", [""])[0]
+        q = urllib.parse.parse_qs(u.query)
+        key = q.get("list", [""])[0]
         try:
+            if "related" in q:
+                return self._json(200, YOUTUBE.related(q["related"][0]))
             return self._json(200, YOUTUBE.videos(key, sent) if key else YOUTUBE.lists(sent))
         except youtube.NeedPage as e:
             return self._json(200, {"fetch": str(e)})

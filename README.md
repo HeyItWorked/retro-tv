@@ -36,6 +36,7 @@ To switch accounts, sign out/in on youtube.com in that browser and press YouTube
 - Click **Old TV** (or run `./start.sh tv`). Click the set once to switch it on: the browser keeps a page silent until you touch it.
 - Phone remote: `http://<pc-name>.local:8765` (or `http://<pc-ip>:8765`). The hub prints the exact address when it starts.
 - Remote: power, channel up/down, menu, decade and YouTube section, category/year filters, PC volume, screen dimming, fullscreen, close, and a sleep timer that pauses, mutes, switches Bluetooth off and powers the PC down.
+- **For you** never runs out: near the end of YouTube's own picks it adds videos related to them, and it skips what already played on this TV. When a video ends the next one starts, and the finished one leaves the channels.
 - Keys on the PC: `+`/`-` PC volume, `F11` fullscreen.
 
 ## Hacking

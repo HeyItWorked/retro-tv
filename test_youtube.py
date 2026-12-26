@@ -56,6 +56,15 @@ class Reader(unittest.TestCase):
         self.assertEqual(r.lists({}), {"signed_in": False, "lists": []})
         self.assertEqual(len(r.videos("PL" + "a" * 32, {})["videos"]), 1)
 
+    def test_related_videos_are_asked_for_signed_out_and_only_by_video_id(self):
+        r, asked = youtube.YouTube(), []
+        r._signed_out = lambda path: asked.append(path) or {"signed_in": False, "data": {"x": [lockup("bbbbbbbbbbb", "Two", "3:00")]}}
+        self.assertEqual([v["id"] for v in r.related("aaaaaaaaaaa")["videos"]], ["bbbbbbbbbbb"])
+        for bad in ("", "short", "aaaaaaaaaaa&x=1", "../../account"):
+            with self.assertRaises(ValueError):
+                r.related(bad)
+        self.assertEqual(asked, ["/watch?v=aaaaaaaaaaa"])
+
     def test_a_failed_refresh_keeps_the_last_good_list(self):
         r = youtube.YouTube()
         good = r.lists(self.MINE)
