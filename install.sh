@@ -11,7 +11,7 @@ cat > "$APPS/old-tv.desktop" <<EOF
 Type=Application
 Name=Old TV
 Comment=Retro TV set, 1950s to 2010s
-Exec=$DIR/start.sh tv
+Exec="$DIR/start.sh" tv
 Icon=${ICON:-video-display}
 Categories=AudioVideo;TV;
 EOF
@@ -21,16 +21,17 @@ cat > "$HOME/.config/autostart/tv-hub.desktop" <<EOF
 Type=Application
 Name=TV Hub
 Comment=Makes the Old TV phone remote available after login
-Exec=$DIR/start.sh hub
+Exec="$DIR/start.sh" hub
 Icon=${ICON:-video-display}
 Terminal=false
 X-GNOME-Autostart-enabled=true
 EOF
 
-if [ -d "$HOME/Desktop" ]; then
-  cp "$APPS/old-tv.desktop" "$HOME/Desktop/old-tv.desktop"
-  chmod +x "$HOME/Desktop/old-tv.desktop"
-  gio set "$HOME/Desktop/old-tv.desktop" metadata::trusted true 2>/dev/null || true
+DESK="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"  # not called Desktop in every language
+if [ -d "$DESK" ] && [ "$DESK" != "$HOME" ]; then
+  cp "$APPS/old-tv.desktop" "$DESK/old-tv.desktop"
+  chmod +x "$DESK/old-tv.desktop"
+  gio set "$DESK/old-tv.desktop" metadata::trusted true 2>/dev/null || true
 fi
 
 "$DIR/start.sh" hub

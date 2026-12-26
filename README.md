@@ -73,7 +73,7 @@ Your subscriptions, playlists and **For you** feed become channels.
 ## 🚀 Install
 
 ```sh
-sudo apt install wmctrl xdotool x11-xserver-utils pipewire-bin curl   # Debian, Ubuntu, Mint
+sudo apt install wmctrl xdotool x11-utils x11-xserver-utils wireplumber curl   # Debian, Ubuntu, Mint
 git clone https://github.com/HeyItWorked/retro-tv.git ~/tv-hub
 ~/tv-hub/install.sh
 ```

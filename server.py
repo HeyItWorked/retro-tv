@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser("~")
 PORT = 8765
 THREAD_LOCK = threading.Lock()
-_HOSTNAME = socket.gethostname().lower()
+_HOSTNAME = socket.gethostname().lower().split(".")[0]  # pc.home.lan is announced as pc.local
 
 
 def remote_addresses():
@@ -39,7 +39,7 @@ def remote_addresses():
 BRIDGE_CLI = os.path.join(HOME, "chrome-bridge", "cli.mjs")
 NODE_BIN = os.path.join(HOME, ".local", "opt", "node-v26.15.1-linux-x64", "bin", "node")
 # The TV app is a Chromium app window: the YouTube extension is MV3 and the set needs Chrome's autoplay rules.
-BROWSER = next((b for b in ("brave-browser", "google-chrome", "chromium", "chromium-browser") if shutil.which(b)), "brave-browser")
+BROWSER = next((b for b in ("brave-browser", "brave", "google-chrome", "google-chrome-stable", "chromium", "chromium-browser") if shutil.which(b)), "brave-browser")
 
 REMOTE_CMDS = {
     "power": "POWER",
@@ -304,6 +304,7 @@ def start_tv_app(wait=20):
     """Open the TV app window (same as `start.sh tv`) when none is registered; returns its tab or None."""
     if LOCAL_TV.tab():
         return LOCAL_TV.tab()
+    x11("wmctrl", "-F", "-c", "Old TV")  # a window that lost its link: without this every press opens one more
     try:
         subprocess.run(["systemd-run", "--user", "--collect", "--quiet", BROWSER,
                         "--app=http://localhost:%d/tv" % PORT], capture_output=True, timeout=15)
@@ -335,6 +336,9 @@ def tv_file(path, host):
     except urllib.error.HTTPError as e:
         return e.code, "text/plain", b"the TV site answered with an error"
     except OSError:
+        if not name:  # keeps the window's title, and comes back by itself
+            return 502, "text/html; charset=utf-8", b"""<!doctype html><title>Old TV</title><meta http-equiv="refresh" content="10">
+<body style="background:#000;color:#5dff6a;font:24px monospace;padding:2em">NO SIGNAL<br><br>The TV site is unreachable. Check the internet connection."""
         return 502, "text/plain", b"the TV site is unreachable, check the internet connection"
     if re.search("html|css|javascript", ctype):
         text = data.decode("utf-8")
@@ -698,6 +702,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(400, {"error": "bad message: %s" % e})
         self._json(200, out)
 
+    def do_HEAD(self):  # the base class would answer for any file in this folder, without the checks below
+        self.send_error(405)
+
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         if self._refused(u):
@@ -782,7 +789,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(*screen_dim(urllib.parse.parse_qs(u.query).get("level", [""])[0]))
 
         if u.path == "/api/sleep":
-            q = urllib.parse.parse_qs(u.query)
+            q = urllib.parse.parse_qs(u.query, keep_blank_values=True)  # or a bare "dry" is dropped and the PC really shuts down
             m = (q.get("min") or [""])[0]
             if m and not re.fullmatch(r"[0-9]{1,3}", m):
                 return self._json(400, {"error": "bad minutes"})

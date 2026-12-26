@@ -1,6 +1,7 @@
 """Checks the link between the hub and the /tv app page. Run: python3 test_local_tv.py"""
 import threading
 import unittest
+import urllib.error
 import urllib.request
 from unittest import mock
 
@@ -77,7 +78,8 @@ class AutoStart(unittest.TestCase):
     def test_launches_the_app_and_waits_for_it(self):
         t = server.start_tv_app(wait=3)
         self.assertEqual(t["id"], "local")
-        self.assertIn("--app=http://localhost:8765/tv", self.calls[0])
+        self.assertEqual(self.calls[0], ("wmctrl", "-F", "-c", "Old TV"))  # a stray window goes first, so they never pile up
+        self.assertIn("--app=http://localhost:8765/tv", self.calls[1])
 
     def test_uses_a_running_app_without_launching(self):
         page(self.tv, "a", lambda js: {"ok": True, "out": ""})
@@ -175,17 +177,41 @@ class Gesture(unittest.TestCase):
 
 
 class Reach(unittest.TestCase):
+    def ask(self, host, path, **kw):
+        req = urllib.request.Request("http://%s:%d%s" % (host, self.hub.server_port, path), headers={"X-Hub": "1"}, **kw)
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status
+
+    def setUp(self):
+        self.hub = server.Hub(("::", 0), server.Handler)
+        threading.Thread(target=self.hub.serve_forever, daemon=True).start()
+        self.addCleanup(self.hub.server_close)
+        self.addCleanup(self.hub.shutdown)
+
     def test_a_phone_gets_the_remote_over_ipv4_and_ipv6(self):
-        hub = server.Hub(("::", 0), server.Handler)
-        threading.Thread(target=hub.serve_forever, daemon=True).start()
-        try:
-            for host in ("127.0.0.1", "[::1]"):
-                for path in ("/", "/tv/tv.js"):  # the second only opens on the PC itself
-                    with urllib.request.urlopen("http://%s:%d%s" % (host, hub.server_port, path), timeout=5) as r:
-                        self.assertEqual(r.status, 200, host + path)
-        finally:
-            hub.shutdown()
-            hub.server_close()
+        for host in ("127.0.0.1", "[::1]"):
+            for path in ("/", "/tv/tv.js"):  # the second only opens on the PC itself
+                self.assertEqual(self.ask(host, path), 200, host + path)
+
+    def test_a_head_request_does_not_get_past_the_checks(self):
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.ask("127.0.0.1", "/server.py", method="HEAD")
+        self.assertEqual(e.exception.code, 405)
+
+    def test_a_dry_sleep_never_arms_a_real_shutdown(self):
+        for query, dry in (("min=5", False), ("min=5&dry", True), ("min=5&dry=1", True)):
+            with mock.patch.multiple(server, sleep_set=mock.DEFAULT, sleep_running=lambda: False, sleep_left=lambda: 300) as m:
+                m["sleep_set"].return_value = None
+                self.assertEqual(self.ask("127.0.0.1", "/api/sleep?" + query), 200)
+                m["sleep_set"].assert_called_once_with(5, dry=dry)
+
+    def test_without_internet_the_window_keeps_its_title_and_retries(self):
+        with mock.patch("urllib.request.urlopen", side_effect=OSError("offline")):
+            code, ctype, page = server.tv_file("/tv/80s/", "localhost")
+            self.assertEqual((code, ctype.split(";")[0]), (502, "text/html"))
+            self.assertIn(b"<title>Old TV</title>", page)  # how the hub finds the window again
+            self.assertIn(b'http-equiv="refresh"', page)
+            self.assertEqual(server.tv_file("/tv/80s/img/tv.webp", "localhost")[1], "text/plain")
 
     def test_ipv6_callers_must_be_on_the_same_network(self):
         pc = mock.Mock(getsockname=lambda: ("2a02:1234:5:6::10", 8765, 0, 0))

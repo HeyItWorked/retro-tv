@@ -4,7 +4,7 @@
 # "start.sh hub" opens nothing: login uses it so the phone remote is ready.
 cd "$(dirname "$0")"
 URL="http://127.0.0.1:8765/"
-for b in brave-browser google-chrome chromium chromium-browser; do command -v "$b" >/dev/null && { BROWSER=$b; break; }; done
+for b in brave-browser brave google-chrome google-chrome-stable chromium chromium-browser; do command -v "$b" >/dev/null && { BROWSER=$b; break; }; done
 
 if ! curl -sf -o /dev/null "$URL"; then
   systemd-run --user --collect --unit tvhub -p Restart=on-failure --working-directory="$(pwd)" python3 "$(pwd)/server.py" >/dev/null 2>&1 \

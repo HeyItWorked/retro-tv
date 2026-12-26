@@ -47,10 +47,10 @@
   function tune(fromTop) {
     clearTimeout(tuneT);
     if (!on || !ready) return;
-    setStatic(true);
     const l = lists[cur];
-    if (!l || !l.videos) { lcd.textContent = 'LOADING...'; return; }
+    if (!l || !l.videos) return message('LOADING...');
     if (!l.videos.length) return message('NO VIDEOS IN THIS LIST');
+    setStatic(true);
     lcd.textContent = 'LOADING...';
     const v = l.videos[l.at];
     player.loadVideoById({ videoId: v.id, startSeconds: position(v, fromTop) });
@@ -78,7 +78,6 @@
   }
   function failed() {
     const n = lists[cur].videos.length;
-    if (navigator.onLine) played(lists[cur].videos[lists[cur].at]); // it will not play next time either
     if (++fails >= Math.min(n, 10)) return message('NO SIGNAL - THESE VIDEOS DO NOT PLAY HERE');
     channel(dir, 'skip'); // onwards the way they were surfing, or channel down bounces off this video
   }
@@ -173,8 +172,10 @@
     try {
       const j = await api('');
       lists = [...j.lists, ...lists.filter(l => l.pasted)];
+      const last = localStorage.getItem('hubYouTubeList');
+      if (last && last !== 'home' && last !== 'subs' && !lists.some(l => l.key === last)) lists.push({ key: last, name: last, pasted: true });
       if (!lists.length) return on && message('NO YOUTUBE LISTS - ' + (hasExt() ? 'SIGN IN TO YOUTUBE IN BRAVE' : 'ADD THE YOUTUBE-EXT EXTENSION TO BRAVE') + ', OR PASTE A PLAYLIST ON THE PHONE');
-      await pick(Math.max(0, lists.findIndex(l => l.key === localStorage.getItem('hubYouTubeList'))));
+      await pick(Math.max(0, lists.findIndex(l => l.key === last)));
     } catch (e) { if (on) message('CAN\'T REACH YOUTUBE: ' + e.message); }
   }
 
@@ -233,7 +234,11 @@
       playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, playsinline: 1, rel: 0, origin: location.origin },
       events: {
         onReady: () => { ready = true; player.setVolume(70); tune(); },
-        onError: () => { if (on) { clearTimeout(tuneT); tuneT = setTimeout(failed, 1000); } },
+        onError: ({ data }) => {
+          if (!on) return;
+          clearTimeout(tuneT); tuneT = setTimeout(failed, 1000);
+          if (data >= 100) played(lists[cur].videos[lists[cur].at]); // removed or not allowed here: it will not play next time either
+        },
         onStateChange: ({ data }) => {
           if (!on) return;
           if (data === YT.PlayerState.PLAYING) {

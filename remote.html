@@ -107,7 +107,8 @@ const resEl = document.getElementById('result');
 let busy = false;
 let polling = 0; // when the poll in flight started
 
-const api = p => fetch(p, { headers: { 'X-Hub': '1' } });
+// A request lost to bad Wi-Fi must not lock the buttons for minutes. Starting the TV can take most of a minute.
+const api = p => fetch(p, { headers: { 'X-Hub': '1' }, signal: AbortSignal.timeout?.(60000) });
 function esc(s) {
   return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
