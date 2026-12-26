@@ -60,7 +60,7 @@ VIEW_JS = r"""
   else if(mode==='whole') st.whole=!st.whole;
   else if(mode==='plain') st.plain=!st.plain;
   try{ localStorage.setItem('hubHideState', JSON.stringify(st)); }catch(e){}
-  const FLAT=location.hostname.startsWith('10s'); // the 2010s set is an LCD: no scanlines, no tube
+  const FLAT=location.hostname.startsWith('10s'); // website tab only: in the app every set gets the tube look, the 2010s one included
   const TV_CSS=`
     #myytplayer{pointer-events:none;clip-path:var(--hub-clip)} /* it is 1000px wider than the set: a stray click beside the TV would pause it, and wide videos show there */
     #hub-crt{display:block!important}
@@ -77,9 +77,10 @@ VIEW_JS = r"""
     body.immersive-mode #hub-room{display:none!important}
     @keyframes hub-flicker{0%,100%{opacity:.85}13%{opacity:.7}21%{opacity:.95}38%{opacity:.75}52%{opacity:1}67%{opacity:.8}81%{opacity:.65}90%{opacity:.9}}`;
   const CRT_CSS=`
+    #myytplayer{filter:sepia(.12) saturate(1.3) brightness(1.2)} /* warm phosphor, and makes up for the light the lines below take */
     #hub-crt{transition:background 1s}
     [data-hub-power=off] #hub-crt{background:rgba(0,0,0,.6)}
-    #hub-crt::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 45% at 28% 12%,rgba(255,255,255,.05),transparent),radial-gradient(ellipse 75% 75%,transparent 60%,rgba(0,0,0,.38)),repeating-linear-gradient(rgba(0,0,0,.13) 0 1px,transparent 1px 2px)}
+    #hub-crt::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 45% at 28% 12%,rgba(255,255,255,.05),transparent),radial-gradient(ellipse 75% 75%,rgba(255,176,96,.07),transparent 70%),radial-gradient(ellipse 75% 75%,transparent 65%,rgba(0,0,0,.22)),repeating-linear-gradient(rgba(0,0,0,.08) 0 1px,transparent 1px 2px)}
     #hub-crt::after{content:"";position:absolute;inset:0;opacity:0}
     [data-hub-anim=on] #hub-crt::after{background:#000;animation:hub-warm 1.4s ease-out}
     [data-hub-anim=off] #hub-crt::after{background:#fff;box-shadow:0 0 30px #cdf;animation:hub-collapse .6s ease-out}
