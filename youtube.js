@@ -25,7 +25,8 @@
   const click = () => play('misc', 1, 2, .05);
   const setStatic = show => {
     snow.style.transition = show ? 'none' : 'opacity 1s';
-    snow.style.opacity = show ? 1 : on ? .04 : 0;
+    // A little snow stays over the picture, but the 2010s set has a "No Signal" card here instead of snow.
+    snow.style.opacity = show ? 1 : on && !snow.classList.contains('digital-no-signal') ? .04 : 0;
     if (hiss) hiss.stop();
     hiss = show ? play('static', .25) : null;
     if (hiss) hiss.loop = true;
